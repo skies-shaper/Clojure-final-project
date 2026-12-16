@@ -7,10 +7,11 @@
 ;; | finish map
 ;; | add take-laptop command
 ;; | add turn limit and time-tracker
+;; | add concrete final items and map
 ;; `-------------------------------------------------------------------------
 ;; ,-------------------------------------------------------------------------
 ;; | TODO:
-;; | add concrete final items and map
+;; | nothing :)
 ;; `-------------------------------------------------------------------------
 
 (ns adventure.core
@@ -356,9 +357,6 @@
              (set (remove #{result-thing}
                           (get-in state [:rooms location :contents]))))))
         (error "That item doesn't exist in that location." state)))))
-
-
-
 
 (defn drop-thing [state thing]
   (if (empty? thing) (error "Please provide something to drop." state)
