@@ -2,6 +2,10 @@
 ### A short work of Interactive Fiction by Alexander Shapinsky
 ### CS 225 Honors section, Fall 2026
 
+## How to run
+
+clone this repo, and run `Clojure -M:run` in the `adventure/` folder
+
 ## Functions
 1) `dont-elapse-turn` and `error`: There is a turn counter implemented to create a time limit on the player; some actions *shouldn't* tick down this counter (for example, checking your inventory or examining scenery), and it was my intention that an input error shouldn't unduly impact the player
 
