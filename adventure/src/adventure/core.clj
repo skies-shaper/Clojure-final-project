@@ -311,7 +311,7 @@
       (assoc-in (assoc-in state [:adventurer :seen] (conj (get-in state [:adventurer :seen]) (get-in state [:adventurer :location]))) [:adventurer :location] dest))))
 
 (defn quit [state]
-  (println "Goodbye!")
+  (println "You quit your machinations. But one day, your plots shall come to fruition.")
   (assoc state :done true))
 
 (defn get-rec-name [l strin]
