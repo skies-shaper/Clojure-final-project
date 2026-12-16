@@ -125,7 +125,7 @@
                      :init_suspicion 1
                      :dir {:down :fl_2_atrium, :east :fl_3_offices_east, :south :fl_3_offices_west, :west :fl_3_offices_west}
                      :laptops 3
-                     :contents #{}}
+                     :contents #{:odd_sculpture}}
    :fl_3_offices_east {:desc "You pass by many posters that proclaim loudly to their general surroundings that Science Has Happened Here. You would be more appreciative if it was Evil Science, but reflect that all science can be made Evil Science with proper planning."
                        :title "Third Floor Offices (east)"
                        :init_suspicion 2
@@ -183,6 +183,19 @@
               :fixed false
               :singular true
               :hidden false}
+   :odd_plant {:desc "An odd, cactus-like plant. It strikes you that no fake plant could look this decrepit. It must, then, be real."
+               :understand #{:plant :cactus :odd_plant :odd}
+               :name "Odd Plant"
+               :fixed true
+               :singular true
+               :hidden false}
+
+   :odd_sculpture {:desc "An odd, lumpy sculpture. You ponder its meaning through an expressionist lens."
+                   :understand #{:sculpture :odd_sculpture :odd}
+                   :name "Odd Sculpture"
+                   :fixed true
+                   :singular true
+                   :hidden false}
    :tea {:desc "A piping hot cup of tea. It is prepared just how you like it. Stolen."
          :understand #{:teacup, :tea_cup, :tea, :cup, :cup_of_tea}
          :name "Cup of Tea"
@@ -223,7 +236,7 @@
    :held_laptops 0
    :score 0})
 
-(def init-turns 50)
+(def init-turns 70)
 
 (def init-state
   {:rooms init-rooms
@@ -409,7 +422,8 @@
 (defn steal [state]
   (let [location (get-in state [:adventurer :location])
         room_laptopnum (get-in state [:rooms location :laptops])
-        room_suspicion (get-in state [:rooms location :init_suspicion])]
+        room_suspicion (get-in state [:rooms location :init_suspicion])
+        room (get-in state [:rooms location])]
     (if (<= room_laptopnum 0)
       (do
         (println "but there aren't any laptops here to steal")
@@ -418,13 +432,17 @@
         (do
           (println "You're holding too many right now. Deposit them in your Secret Base.")
           (dont-elapse-turn state))
-        (do
-          (if (> room_suspicion 4) (println "This room will be dangerous soon!")
-              (if (> room_suspicion 3) (println "People here are getting quite suspicious of you!") ()))
-          (if (> room_suspicion 5) (do
-                                     (println "Getting supsicious of you, and your stolen laptops are removed from your bag!")
-                                     (update-in (update-in (assoc-in state [:adventurer :held_laptops] 0) [:rooms location :init_suspicion] inc) [:rooms location :laptops] dec))
-              (update-in (update-in (update-in state [:adventurer :held_laptops] inc) [:rooms location :init_suspicion] inc) [:rooms location :laptops] dec)))))))
+        (if (and (not (nil? (get-in room [:freeze_time]))) (> (get-in room [:freeze_time]) 0))
+          (do
+            (println "In the briefly-frozen room, no-one notices your theft!")
+            (update-in  (update-in state [:adventurer :held_laptops] inc)  [:rooms location :laptops] dec))
+          (do
+            (if (> room_suspicion 4) (println "This room will be dangerous soon!")
+                (if (> room_suspicion 3) (println "People here are getting quite suspicious of you!") ()))
+            (if (> room_suspicion 5) (do
+                                       (println "People here are getting supsicious of you, and your stolen laptops are removed from your bag!")
+                                       (update-in (update-in (assoc-in state [:adventurer :held_laptops] 0) [:rooms location :init_suspicion] inc) [:rooms location :laptops] dec))
+                (update-in (update-in (update-in state [:adventurer :held_laptops] inc) [:rooms location :init_suspicion] inc) [:rooms location :laptops] dec))))))))
 
 init-state
 (defn help [state]
@@ -448,14 +466,14 @@ init-state
         has_freezegunoff (contains? (set (get-in state [:adventurer :inventory])) :freeze_gun_off)]
     (if has_freezegun
       (do (println "kerzap! You freeze your immediate surroundings. You get the sense your criminal activities won't attract much attention ... for the moment.")
-          (assoc-in state [:rooms location :freeze_time] (if has_freezegun (min (+ freezetime 2) 3) freezetime)))
+          (assoc-in state [:rooms location :freeze_time] 5))
       (do (if has_freezegunoff (println "But your freeze gun isn't activated yet! You need to find something to help do that!") (println "You're not holding anything that can freeze stuff!")) state))))
 
 (defn deposit [state]
   (println (str "You deposit the laptops. Your score is " (+ (get-in state [:adventurer :score]) (get-in state [:adventurer :held_laptops]))))
-  (if (> (get-in state [:adventurer :score]) 20) (do
-                                                   (println "At last... The computational power is maxed out! Your Doomsday Equation can now enact your villainous plots. Excellent. Truly excellent.")
-                                                   (assoc-in (update-in (assoc-in state [:done] true) [:adventurer :score] + (get-in state [:adventurer :held_laptops])) [:adventurer :held_laptops] 0))
+  (if (>= (+ (get-in state [:adventurer :held_laptops]) (get-in state [:adventurer :score])) 20) (do
+                                                                                                   (println "At last... The computational power is maxed out! Your Doomsday Equation can now enact your villainous plots. Excellent. Truly excellent.")
+                                                                                                   (assoc-in (update-in (assoc-in state [:done] true) [:adventurer :score] + (get-in state [:adventurer :held_laptops])) [:adventurer :held_laptops] 0))
       (assoc-in (update-in state [:adventurer :score] + (get-in state [:adventurer :held_laptops])) [:adventurer :held_laptops] 0)))
 
 

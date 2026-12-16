@@ -13,7 +13,7 @@ clone this repo, and run `Clojure -M:run` in the `adventure/` folder
 
 3) The base item struct in `init-items` has also been added on to: taking inspiration from mechanics available in Inform7 (a language more tailored to this sort of project, which I've been using in GSD 409 this semester), I added an `:understand` set (so that the player can make typos, or call items shorter names / misname them, and still have the code work as intended for them), and bools keeping track of whether the item is fixed in place, whether it is a singular or plural noun, optional text to print instead of the default "you can see X here", and whether the item should be announced to the player. 
 
-- The `:understand`set also necessitated a `get-item-w-understand-in` function, to get the item that an understand rule could refer to, that is referenced by take-thing and examine-thing.
+- The `:understand`set also necessitated a `get-item-w-understand-in` function, to get the item that an understand rule could refer to, that is used by take-thing and examine-thing.
 
 4) I expanded the `status` function to update the player with regards to points / number of turns left / what rooms are adjacent to them, and what items are visible
 
