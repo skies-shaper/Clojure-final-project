@@ -5,12 +5,12 @@
 ;; | added turn counter, made it so that turn passing can be "undone" (error function)
 ;; | add general user prompting
 ;; | finish map
+;; | add take-laptop command
 ;; | add turn limit and time-tracker
 ;; `-------------------------------------------------------------------------
 ;; ,-------------------------------------------------------------------------
 ;; | TODO:
-;; | add concrete final items
-;; | add take-laptop command
+;; | add concrete final items and map
 ;; `-------------------------------------------------------------------------
 
 (ns adventure.core
@@ -40,7 +40,7 @@
                      :init_suspicion 0
                      :laptops 0
                      :dir {:south :fl_0_hallway_E}
-                     :contents #{:freeze_gun}}
+                     :contents #{:freeze_gun_off}}
    :fl_0_hallway_E {:desc "A hallway leading to lab spaces in the basement."
                     :title "Basement hallway"
                     :init_suspicion 1
@@ -69,7 +69,7 @@
    :first_floor_atrium {:desc "A large atrium, full of students studying and many posters detailing the Wonders of Computer Science."
                         :title "First Floor Atrium"
                         :laptops 4
-                        :dir {:north :OCT_room, :south :UG_advising, :down :fl_0_open_area, :east :fl_1_coffeeshop}
+                        :dir {:north :OCT_room, :south :UG_advising, :down :fl_0_open_area, :east :fl_1_coffeeshop, :up :fl_2_atrium}
                         :init_suspicion 1
                         :contents #{:crude_sculpture}}
    :OCT_room {:desc "The Organization for Computing Things is the premiere Computing Organization in the Sybil Centre. This room is filled with all sorts of classic Computing Things, from stickers to books to monitors and odd cardboard constructs."
@@ -104,7 +104,7 @@
                      :contents #{}}
    :fl_2_atrium {:desc ""
                  :title "Second Floor Atrium"
-                 :dir {:down :first_floor_atrium, :east :fl_2_lecture_hall, :west :fl_2_study_spot}
+                 :dir {:down :first_floor_atrium, :east :fl_2_lecture_hall, :west :fl_2_study_spot, :up :fl_3_study_spot}
                  :laptops 5
                  :init_suspicion 1
                  :contents #{}}
@@ -132,12 +132,12 @@
                        :dir {:north :fl_3_offices_north, :west :fl_3_study_spot, :south :fl_3_offices_west}
                        :laptops 5
                        :contents #{}}
-   :fl_3_offices_west {:desc "You pass by the doors of many proffessors' offices."
+   :fl_3_offices_west {:desc "You pass by the doors of many proffessors' offices. One of them seems to contain a glowing crystal, exuding cold..."
                        :title "Third Floor Offices (west)"
                        :init_suspicion 2
                        :laptops 5
                        :dir {:east :fl_3_study_spot}
-                       :contents #{}}
+                       :contents #{:ice_gem}}
 
    :fl_3_offices_north {:desc "Passing by another row of offices, a slowly revolving robotic arm catches your eye. Once your Doomsday Equation has been deduced, perhaps this arm shall hold up a sign proclaiming your magnificence."
                         :title "Third Floor Offices (north)"
@@ -153,12 +153,24 @@
                      :fixed true
                      :singular true
                      :hidden false}
-   :freeze_gun {:desc "A gun for freezing your opponents. Has an Ice Cream setting for when you are feeling peckish. But you're On the Job right now."
-                :understand #{:freeze, :freeze_gun, :gun, :zapper}
-                :name "Freeze Gun"
-                :fixed false
-                :singular true
-                :hidden false}
+   :freeze_gun_off {:desc "A gun for freezing your opponents. Has an Ice Cream setting for when you are feeling peckish. But you're On the Job right now. It is currently deactivated. You must need something else to turn it on. You remember leaving a power crystal on the third floor."
+                    :understand #{:freeze, :freeze_gun, :gun, :zapper, :inactive_freeze_gun}
+                    :name "Freeze Gun - inactive"
+                    :fixed false
+                    :singular true
+                    :hidden false}
+   :freeze_gun_on {:desc "A gun for freezing your opponents. Has an Ice Cream setting for when you are feeling peckish. But you're On the Job right now. It is currently activated."
+                   :understand #{:freeze, :freeze_gun, :gun, :zapper}
+                   :name "Freeze Gun - active"
+                   :fixed false
+                   :singular true
+                   :hidden false}
+   :ice_gem {:desc "A mysterious gem, very to the touch. It could be useful in Activating something..."
+             :understand #{:ice, :gem, :ice_gem, :gemstone}
+             :name "Ice Gem"
+             :fixed false
+             :singular true
+             :hidden false}
    :map {:desc "A map to your secret base! It looks like it's somewhere to the EAST of the basement atrium."
          :understand #{:map, :base_map, :diagram}
          :name "Secret Base Map"
@@ -190,6 +202,7 @@
 
 (empty? (rest [1]))
 
+
 (defn update-freeze [state rms]
   (let [ftime (get-in state [:rooms (first rms) :freeze_time])]
     (if (or (nil? (rest rms)) (empty? (rest rms))) state (update-freeze
@@ -204,7 +217,7 @@
 
 (def init-adventurer
   {:location :first_floor_atrium
-   :inventory #{:map}
+   :inventory #{:map :testrock :freeze_gun_off :ice_gem}
    :tick 0
    :seen #{}
    :held_laptops 0
@@ -302,6 +315,8 @@
 
       (if (contains? (get-in all_items [(first list_of_present_item_keys) :understand]) understood_key) (first list_of_present_item_keys) (get-item-w-understand-in all_items (rest list_of_present_item_keys) understood_key)))))
 
+
+
 (defn take-thing [state thing]
   (if (empty? thing)
     (error "Please provide something to take" state)
@@ -341,10 +356,14 @@
             result-inv (get-item-w-understand-in all_items inventory concatted)]
         (if (not (nil? result-inv))
           (do (println "Dropped.")
-              (println state)
-              (update-in (update-in (dont-elapse-turn state) [:rooms location :contents] conj result-inv) [:adventurer :inventory] remove result-inv))
+              (println "")
+              (update-in (update-in (dont-elapse-turn state) [:rooms location :contents] conj result-inv) [:adventurer :inventory] #(remove #{result-inv} %)))
           (do (println "You aren't carrying that.")
               (dont-elapse-turn state))))))
+
+(println (get-in (drop-thing init-state [:rock]) [:adventurer :inventory]))
+
+
 
 (defn examine-thing [state thing]
   (if (empty? thing)
@@ -425,9 +444,12 @@ init-state
 (defn freeze [state]
   (let [location (get-in state [:adventurer :location])
         freezetime (get-in state [:rooms location :freeze_time])
-        has_freezegun (contains? (get-in state [:adventurer :inventory]) :freeze_gun)]
-    (if has_freezegun (println "kerzap! You freeze your immediate surroundings. You get the sense your criminal activities won't attract much attention ... for the moment.") ())
-    (assoc-in state [:rooms location :freeze_time] (if has_freezegun (min (+ freezetime 2) 3) freezetime))))
+        has_freezegun (contains? (set (get-in state [:adventurer :inventory])) :freeze_gun_on)
+        has_freezegunoff (contains? (set (get-in state [:adventurer :inventory])) :freeze_gun_off)]
+    (if has_freezegun
+      (do (println "kerzap! You freeze your immediate surroundings. You get the sense your criminal activities won't attract much attention ... for the moment.")
+          (assoc-in state [:rooms location :freeze_time] (if has_freezegun (min (+ freezetime 2) 3) freezetime)))
+      (do (if has_freezegunoff (println "But your freeze gun isn't activated yet! You need to find something to help do that!") (println "You're not holding anything that can freeze stuff!")) state))))
 
 (defn deposit [state]
   (println (str "You deposit the laptops. Your score is " (+ (get-in state [:adventurer :score]) (get-in state [:adventurer :held_laptops]))))
@@ -436,6 +458,24 @@ init-state
                                                    (assoc-in (update-in (assoc-in state [:done] true) [:adventurer :score] + (get-in state [:adventurer :held_laptops])) [:adventurer :held_laptops] 0))
       (assoc-in (update-in state [:adventurer :score] + (get-in state [:adventurer :held_laptops])) [:adventurer :held_laptops] 0)))
 
+
+
+
+(defn try-activate [state]
+  (let [has_freezegun (contains? (set (get-in state [:adventurer :inventory])) :freeze_gun_off)
+        has_crystal (contains? (set (get-in state [:adventurer :inventory])) :ice_gem)
+        has_onfreezegun (contains? (set (get-in state [:adventurer :inventory])) :freeze_gun_on)]
+    (if (and has_freezegun has_crystal)
+      (do (println "With a \"zap!\" You turn on your freeze gun")
+          (update-in (update-in (update-in state [:adventurer :inventory] #(remove #{:ice_gem} %)) [:adventurer :inventory] conj :freeze_gun_on) [:adventurer :inventory] #(remove #{:freeze_gun_off} %)))
+      (do (if has_onfreezegun
+            (do (println "You already have an active freeze gun") (state))
+            (if has_freezegun
+              (println "You need something else ... try looking on the third floor!")
+              (println "Activate what?")))
+          (dont-elapse-turn state)))))
+
+(try-activate init-state)
 
 (defn look [state]
   (println (str " " (get-in state [:rooms (get-in state [:adventurer :location]) :desc])))
@@ -483,6 +523,7 @@ init-state
       :x          (examine-thing state (rest command))
       :examine    (examine-thing state (rest command))
       :drop       (drop-thing state (rest command))
+      :activate   (try-activate state)
       :else
       (error "I don't understand." state))))
 
@@ -492,6 +533,9 @@ init-state
 (defn -main
   "Initialize the adventure.  Run with `clojure -M:run`."
   [& args]
+  (println "Welcome to \"The Doomsday Equation\"")
+  (println "")
+  (println "")
   (loop [state init-state]
     (let [state (status state)
           _ (print "> ")
