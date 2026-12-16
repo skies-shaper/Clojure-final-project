@@ -1,1 +1,3 @@
-Code is in the `adventure/` directory
+# Clojure Final Project
+
+Code and full readme are in the `adventure/` directory
